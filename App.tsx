@@ -20,16 +20,19 @@ import { Finance } from './pages/Finance';
 import { Devis } from './pages/Devis';
 import { AIAssistant } from './pages/AIAssistant';
 import { ClientPortal } from './pages/ClientPortal';
+import { LoginPage } from './pages/Login';
+import type { AuthUser } from './pages/Login';
 import type { Page, Project, TeamMember, Supplier, Material as MaterialType, Team as TeamType, ClockingEntry, FinancialRecord, Invoice } from './types';
-import { initialProjects, initialTeamMembers, initialSuppliers, initialMaterials, initialTeams, initialClockingEntries, initialFinancialRecords, initialInvoices, currentUser } from './constants';
-
+import { initialProjects, initialTeamMembers, initialSuppliers, initialMaterials, initialTeams, initialClockingEntries, initialFinancialRecords, initialInvoices } from './constants';
 import { ToastProvider, useToast } from './contexts/ToastContext';
 import { ConfirmationProvider, useConfirmation } from './contexts/ConfirmationContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 
 // Inner App Component to use Toast and Confirmation Hooks
 const AppContent: React.FC = () => {
   const { showToast } = useToast();
   const { requestConfirmation } = useConfirmation();
+  const { user, login } = useAuth();
   const [currentPage, setCurrentPage] = useState<Page>('Dashboard');
   const [projects, setProjects] = useState<Project[]>(initialProjects);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>(initialTeamMembers);
@@ -243,6 +246,11 @@ const AppContent: React.FC = () => {
     }
   };
 
+
+  if (!user) {
+    return <LoginPage onLogin={login} />;
+  }
+
   return (
     // Utilisation de supports-[height:100dvh] pour corriger la hauteur sur mobile (Safari/Chrome)
     <div className="flex h-screen supports-[height:100dvh]:h-[100dvh] bg-slate-100 dark:bg-background-dark overflow-hidden font-display text-slate-900 dark:text-white">
@@ -259,9 +267,6 @@ const AppContent: React.FC = () => {
         <Header
           toggleSidebar={() => setSidebarOpen(!sidebarOpen)}
           title={getHeaderTitle()}
-          userName={currentUser.name}
-          userRole={currentUser.role}
-          userAvatar={currentUser.avatarUrl}
         />
 
         {/* Augmentation significative du padding-bottom (pb-32) sur mobile pour garantir que le contenu ne soit pas caché par la navbar */}
@@ -290,7 +295,9 @@ const App: React.FC = () => {
   return (
     <ToastProvider>
       <ConfirmationProvider>
-        <AppContent />
+        <AuthProvider>
+          <AppContent />
+        </AuthProvider>
       </ConfirmationProvider>
     </ToastProvider>
   );
